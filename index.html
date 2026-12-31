@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Gerador de Holograma — crie efeitos holográficos animados, personalize e exporte. Inclui ferramenta para igualar tamanho de arquivos em bytes." />
+  <title>HoloForge — Gerador de Holograma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient background -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-a" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-b" aria-hidden="true"></div>
+
+  <div class="app">
+    <!-- Sidebar / Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#7CF7FF"/>
+                <stop offset="100%" stop-color="#A78BFA"/>
+              </linearGradient>
+            </defs>
+            <path d="M16 2L27 8.5V23.5L16 30L5 23.5V8.5L16 2Z" stroke="url(#lg)" stroke-width="1.5"/>
+            <path d="M16 7L22 10.5V17.5L16 21L10 17.5V10.5L16 7Z" fill="url(#lg)" fill-opacity="0.18" stroke="url(#lg)" stroke-width="1"/>
+            <circle cx="16" cy="14" r="2" fill="#7CF7FF"/>
+            <path d="M16 21V26M11 24L16 26L21 24" stroke="#7CF7FF" stroke-width="1" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">
+          <span class="brand-title">HOLO<span class="accent">FORGE</span></span>
+          <span class="brand-sub">gerador de holograma</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="badge-live"><span class="dot"></span>AO VIVO</span>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs" aria-label="Seções">
+      <button class="tab active" data-tab="hologram" id="tab-hologram">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"/><path d="M12 8v5l3 1.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+        <span>Criar Holograma</span>
+      </button>
+      <button class="tab" data-tab="size" id="tab-size">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M18 15l2 2 2-2M20 21v-4" stroke-linecap="round"/></svg>
+        <span>Deixar Mesmo Tamanho</span>
+      </button>
+    </nav>
+
+    <!-- TAB: HOLOGRAM -->
+    <main class="tab-panel active" id="panel-hologram">
+      <div class="workspace">
+        <!-- Preview column -->
+        <section class="preview-panel panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">PRÉ-VISUALIZAÇÃO</p>
+              <h2 class="panel-title">Projeção Holográfica</h2>
+            </div>
+            <div class="panel-head-actions">
+              <button class="icon-btn" id="btn-reset-view" title="Resetar visualização" aria-label="Resetar visualização">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4v5h.582m14.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-13.357 2m13.357-2H15" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="stage" id="stage">
+            <div class="stage-frame">
+              <canvas id="holoCanvas" width="720" height="720" aria-label="Pré-visualização do holograma" role="img"></canvas>
+              <!-- overlay decorations -->
+              <div class="stage-corner stage-corner-tl" aria-hidden="true"></div>
+              <div class="stage-corner stage-corner-tr" aria-hidden="true"></div>
+              <div class="stage-corner stage-corner-bl" aria-hidden="true"></div>
+              <div class="stage-corner stage-corner-br" aria-hidden="true"></div>
+              <div class="stage-scanline" aria-hidden="true"></div>
+              <div class="stage-hud stage-hud-top">
+                <span>HOLO-PROJ // ATIVO</span>
+                <span id="hud-fps">60 FPS</span>
+              </div>
+              <div class="stage-hud stage-hud-bottom">
+                <span id="hud-mode">MODO: SCAN</span>
+                <span id="hud-color">#7CF7FF</span>
+              </div>
+            </div>
+            <p class="stage-hint">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align:-2px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+              A animação roda em tempo real. Envie uma imagem para aplicar o efeito nela.
+            </p>
+          </div>
+
+          <div class="preview-actions">
+            <label class="btn btn-primary btn-upload" for="imageInput">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4" stroke-linecap="round"/></svg>
+              <span>Enviar imagem</span>
+            </label>
+            <input type="file" id="imageInput" accept="image/*" hidden />
+            <button class="btn btn-ghost" id="btn-clear-image">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+              <span>Remover imagem</span>
+            </button>
+            <button class="btn btn-accent" id="btn-export">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 20V8m0 12l-4-4m4 4l4-4" stroke-linecap="round"/></svg>
+              <span>Exportar PNG</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Controls column -->
+        <section class="controls-panel panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">CONFIGURAÇÕES</p>
+              <h2 class="panel-title">Personalizar efeito</h2>
+            </div>
+            <button class="btn btn-ghost btn-small" id="btn-reset-settings">Restaurar padrão</button>
+          </div>
+
+          <div class="controls-scroll">
+            <!-- Preset colors -->
+            <div class="control-block">
+              <div class="block-label">
+                <span class="block-label-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                </span>
+                <span>Cor do holograma</span>
+              </div>
+              <div class="color-row">
+                <div class="swatches" id="swatches">
+                  <button class="swatch active" data-color="#7CF7FF" style="--sw:#7CF7FF" aria-label="Ciano" title="Ciano"></button>
+                  <button class="swatch" data-color="#A78BFA" style="--sw:#A78BFA" aria-label="Roxo" title="Roxo"></button>
+                  <button class="swatch" data-color="#60FFA7" style="--sw:#60FFA7" aria-label="Verde" title="Verde"></button>
+                  <button class="swatch" data-color="#FF7AD9" style="--sw:#FF7AD9" aria-label="Rosa" title="Rosa"></button>
+                  <button class="swatch" data-color="#FFD36A" style="--sw:#FFD36A" aria-label="Dourado" title="Dourado"></button>
+                  <button class="swatch" data-color="#FF6B6B" style="--sw:#FF6B6B" aria-label="Vermelho" title="Vermelho"></button>
+                </div>
+                <label class="color-picker-wrap" title="Cor personalizada">
+                  <span class="color-picker-label">Custom</span>
+                  <input type="color" id="colorPicker" value="#7CF7FF" aria-label="Cor personalizada" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Animation type -->
+            <div class="control-block">
+              <div class="block-label">
+                <span class="block-label-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12h4l2 7 4-14 2 7h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>Animação</span>
+              </div>
+              <div class="anim-grid" id="animGrid">
+                <button class="anim-card active" data-anim="scan">
+                  <span class="anim-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/><path d="M7 4v2m10-2v2m-10 12v2m10-2v2" stroke-linecap="round" opacity=".6"/></svg>
+                  </span>
+                  <span class="anim-name">Scan</span>
+                </button>
+                <button class="anim-card" data-anim="glitch">
+                  <span class="anim-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7h8M7 12h10M5 17h6M16 7h5M19 17h2" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="anim-name">Glitch</span>
+                </button>
+                <button class="anim-card" data-anim="pulse">
+                  <span class="anim-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v2m0 14v2M4.2 7l1.8 1m12 8 1.8 1M3 12h2m14 0h2M4.2 17l1.8-1m12-8 1.8-1" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/></svg>
+                  </span>
+                  <span class="anim-name">Pulso</span>
+                </button>
+                <button class="anim-card" data-anim="wave">
+                  <span class="anim-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="anim-name">Onda</span>
+                </button>
+                <button class="anim-card" data-anim="float">
+                  <span class="anim-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v10m0-10l-3 3m3-3l3 3M7 19h10" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="anim-name">Flutuar</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Toggles / options -->
+            <div class="control-block">
+              <div class="block-label">
+                <span class="block-label-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h9M16 6h4M4 12h4M11 12h9M4 18h9M16 18h4" stroke-linecap="round"/><circle cx="14.5" cy="6" r="2"/><circle cx="9.5" cy="12" r="2"/><circle cx="14.5" cy="18" r="2"/></svg>
+                </span>
+                <span>Elementos do holograma</span>
+                <span class="block-label-hint">selecione o que aplicar</span>
+              </div>
+              <div class="options-list" id="optionsList">
+                <label class="opt-row">
+                  <span class="opt-info">
+                    <span class="opt-name">Linhas de scan</span>
+                    <span class="opt-desc">Linhas horizontais estilo projeção</span>
+                  </span>
+                  <span class="toggle"><input type="checkbox" id="opt-scanlines" checked><span class="toggle-ui"></span></span>
+                </label>
+                <label class="opt-row">
+                  <span class="opt-info">
+                    <span class="opt-name">Grade holográfica</span>
+                    <span class="opt-desc">Grade de fundo futurista</span>
+                  </span>
+                  <span class="toggle"><input type="checkbox" id="opt-grid" checked><span class="toggle-ui"></span></span>
+                </label>
+                <label class="opt-row">
+                  <span class="opt-info">
+                    <span class="opt-name">Brilho / Glow</span>
+                    <span class="opt-desc">Aura luminosa ao redor</span>
+                  </span>
+                  <span class="toggle"><input type="checkbox" id="opt-glow" checked><span class="toggle-ui"></span></span>
+                </label>
+                <label class="opt-row">
+                  <span class="opt-info">
+                    <span class="opt-name">Flicker (cintilação)</span>
+                    <span class="opt-desc">Piscar suave de projeção real</span>
+                  </span>
+                  <span class="toggle"><input type="checkbox" id="opt-flicker" checked><span class="toggle-ui"></span></span>
+                </label>
+                <label class="opt-row">
+                  <span class="opt-info">
+                    <span class="opt-name">Glitch / Ruído</span>
+                    <span class="opt-desc">Interferência digital</span>
+                  </span>
+                  <span class="toggle"><input type="checkbox" id="opt-noise" checked><span class="toggle-ui"></span></span>
+                </label>
+                <label class="opt-row">
+                  <span class="opt-info">
+                    <span class="opt-name">Aberração cromática</span>
+                    <span class="opt-desc">Deslocamento RGB nas bordas</span>
+                  </span>
+                  <span class="toggle"><input type="checkbox" id="opt-chromatic" checked><span class="toggle-ui"></span></span>
+                </label>
+                <label class="opt-row">
+                  <span class="opt-info">
+                    <span class="opt-name">Antena holográfica</span>
+                    <span class="opt-desc">Projetor/base com antena (estilo holograma)</span>
+                  </span>
+                  <span class="toggle"><input type="checkbox" id="opt-antenna" checked><span class="toggle-ui"></span></span>
+                </label>
+                <label class="opt-row">
+                  <span class="opt-info">
+                    <span class="opt-name">Anel de base</span>
+                    <span class="opt-desc">Plataforma de projeção no chão</span>
+                  </span>
+                  <span class="toggle"><input type="checkbox" id="opt-base" checked><span class="toggle-ui"></span></span>
+                </label>
+                <label class="opt-row">
+                  <span class="opt-info">
+                    <span class="opt-name">Partículas</span>
+                    <span class="opt-desc">Pontos flutuando ao redor</span>
+                  </span>
+                  <span class="toggle"><input type="checkbox" id="opt-particles" checked><span class="toggle-ui"></span></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Sliders -->
+            <div class="control-block">
+              <div class="block-label">
+                <span class="block-label-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M12 5v14" stroke-linecap="round" opacity=".35"/><path d="M4 7h4m8 0h4M4 17h10m2 0h4" stroke-linecap="round"/><circle cx="10" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+                </span>
+                <span>Ajustes finos</span>
+              </div>
+              <div class="sliders">
+                <div class="slider-row">
+                  <div class="slider-label"><span>Intensidade</span><span class="slider-val" id="val-intensity">75</span></div>
+                  <input type="range" id="rng-intensity" min="0" max="100" value="75" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-label"><span>Velocidade</span><span class="slider-val" id="val-speed">50</span></div>
+                  <input type="range" id="rng-speed" min="5" max="100" value="50" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-label"><span>Densidade de scan</span><span class="slider-val" id="val-scan">55</span></div>
+                  <input type="range" id="rng-scan" min="10" max="100" value="55" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-label"><span>Opacidade da imagem</span><span class="slider-val" id="val-opacity">85</span></div>
+                  <input type="range" id="rng-opacity" min="10" max="100" value="85" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-label"><span>Escala</span><span class="slider-val" id="val-scale">100</span></div>
+                  <input type="range" id="rng-scale" min="40" max="140" value="100" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <!-- TAB: SAME SIZE -->
+    <main class="tab-panel" id="panel-size">
+      <div class="size-layout">
+        <section class="panel size-card">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">FERRAMENTA</p>
+              <h2 class="panel-title">Deixar arquivo no mesmo tamanho</h2>
+              <p class="panel-desc">Envie o arquivo alvo e defina o tamanho final (pelo arquivo original ou digitando os bytes). O alvo será ajustado para ficar exatamente no tamanho desejado: se faltar, o site completa com bytes <code>00</code>; se sobrar, corta o excedente.</p>
+            </div>
+          </div>
+
+          <div class="size-grid">
+            <div class="size-col">
+              <div class="field-group">
+                <label class="field-label" for="targetFile">
+                  <span class="field-label-main">1. Arquivo alvo</span>
+                  <span class="field-label-sub">o arquivo que vai ser ajustado</span>
+                </label>
+                <div class="dropzone" id="dropTarget" tabindex="0" role="button" aria-label="Selecionar arquivo alvo">
+                  <input type="file" id="targetFile" hidden />
+                  <div class="dropzone-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H7a2 2 0 00-2 2v16a2 2 0 002 2h10a2 2 0 002-2V8l-5-6z"/><path d="M14 2v6h6M9 15l3-3 3 3M12 12v6" stroke-linecap="round"/></svg>
+                  </div>
+                  <div class="dropzone-text">
+                    <span class="dropzone-title" id="targetName">Clique ou arraste o arquivo alvo</span>
+                    <span class="dropzone-meta" id="targetMeta">Nenhum arquivo selecionado</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="refFile">
+                  <span class="field-label-main">2. Arquivo original (referência)</span>
+                  <span class="field-label-sub">o tamanho dele será usado como meta</span>
+                </label>
+                <div class="dropzone" id="dropRef" tabindex="0" role="button" aria-label="Selecionar arquivo original de referência">
+                  <input type="file" id="refFile" hidden />
+                  <div class="dropzone-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H7a2 2 0 00-2 2v16a2 2 0 002 2h10a2 2 0 002-2V8l-5-6z"/><path d="M14 2v6h6M9 13h6M9 17h4" stroke-linecap="round"/></svg>
+                  </div>
+                  <div class="dropzone-text">
+                    <span class="dropzone-title" id="refName">Clique ou arraste o arquivo original</span>
+                    <span class="dropzone-meta" id="refMeta">Opcional se você digitar o tamanho manualmente</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-divider"><span>ou</span></div>
+
+              <div class="field-group">
+                <label class="field-label" for="manualBytes">
+                  <span class="field-label-main">Tamanho final manual (bytes)</span>
+                  <span class="field-label-sub">use se não quiser enviar o arquivo original</span>
+                </label>
+                <div class="input-wrap">
+                  <input type="number" id="manualBytes" class="text-input" placeholder="Ex: 240506" min="0" inputmode="numeric" />
+                  <span class="input-suffix">bytes</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="size-col size-col-result">
+              <div class="result-card" id="sizeResult">
+                <div class="result-head">
+                  <span class="result-head-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 12l2 2 4-5"/><circle cx="12" cy="12" r="9"/></svg>
+                  </span>
+                  <span>Resultado</span>
+                </div>
+                <div class="result-body">
+                  <div class="result-row">
+                    <span class="result-k">Arquivo alvo</span>
+                    <span class="result-v" id="resTarget">—</span>
+                  </div>
+                  <div class="result-row">
+                    <span class="result-k">Tamanho alvo</span>
+                    <span class="result-v" id="resTargetSize">—</span>
+                  </div>
+                  <div class="result-row">
+                    <span class="result-k">Tamanho desejado</span>
+                    <span class="result-v" id="resDesired">—</span>
+                  </div>
+                  <div class="result-row result-row-accent">
+                    <span class="result-k">Ação</span>
+                    <span class="result-v" id="resAction">Aguardando arquivos...</span>
+                  </div>
+                  <div class="result-row">
+                    <span class="result-k">Diferença</span>
+                    <span class="result-v" id="resDiff">—</span>
+                  </div>
+                </div>
+                <div class="size-bar-wrap">
+                  <div class="size-bar-label"><span>Visualização do tamanho</span><span id="sizeBarPct">0%</span></div>
+                  <div class="size-bar">
+                    <div class="size-bar-fill" id="sizeBarFill" style="width:0%"></div>
+                    <div class="size-bar-marker" id="sizeBarMarker" style="left:100%"></div>
+                  </div>
+                  <div class="size-bar-legend">
+                    <span><span class="leg-dot leg-dot-a"></span>Alvo</span>
+                    <span><span class="leg-dot leg-dot-b"></span>Meta</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="size-actions">
+                <button class="btn btn-primary btn-full" id="btn-process-size">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linejoin="round"/></svg>
+                  <span>Ajustar e baixar arquivo</span>
+                </button>
+                <p class="size-note">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align:-2px; flex-shrink:0"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg>
+                  <span>O processamento é feito no seu navegador. Nada é enviado para servidor. Se o alvo for menor que a meta, bytes <code>00</code> são adicionados no final. Se for maior, o excedente é cortado.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel info-card">
+          <div class="info-card-inner">
+            <div class="info-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 9v4m0 4h.01"/><path d="M10.3 4.5l-7.4 12.8A2 2 0 004.6 20h14.8a2 2 0 001.7-2.7l-7.4-12.8a2 2 0 00-3.4 0z"/></svg>
+            </div>
+            <div>
+              <h3 class="info-title">Como funciona</h3>
+              <ul class="info-list">
+                <li><strong>Alvo menor que a meta:</strong> o arquivo é mantido e completado com bytes <code>0x00</code> no final até atingir o tamanho exato.</li>
+                <li><strong>Alvo maior que a meta:</strong> o arquivo é cortado no tamanho exato informado (os bytes excedentes são removidos).</li>
+                <li><strong>Mesmo tamanho:</strong> você baixa uma cópia idêntica.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-left">
+        <span class="footer-brand">HOLO<span class="accent">FORGE</span></span>
+        <span class="footer-sep">•</span>
+        <span class="footer-note">feito para rodar no GitHub Pages</span>
+      </div>
+      <div class="footer-right">
+        <span class="footer-note">processamento 100% local no navegador</span>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+  <script src="app.js"></script>
+</body>
+</html>
